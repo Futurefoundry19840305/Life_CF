@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人生キャッシュフロー・ゲーム</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --card: #1a1a24;
+  --border: #2a2a3a;
+  --accent: #f0c040;
+  --accent2: #40c0f0;
+  --danger: #f04060;
+  --success: #40f090;
+  --text: #e8e8f0;
+  --muted: #6a6a8a;
+  --gold: linear-gradient(135deg, #f0c040, #f08040);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Serif JP', serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: 
+    radial-gradient(ellipse 80% 50% at 20% 20%, rgba(240,192,64,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(64,192,240,0.04) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── HUD ─── */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  background: rgba(10,10,15,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  padding: 12px 24px;
+  display: flex; align-items: center; gap: 24px;
+  flex-wrap: wrap;
+}
+
+.hud-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
+  letter-spacing: 3px;
+  background: var(--gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  flex-shrink: 0;
+}
+
+.hud-stats {
+  display: flex; gap: 20px; flex-wrap: wrap; flex: 1;
+}
+
+.hud-stat {
+  display: flex; flex-direction: column;
+  border-left: 2px solid var(--border);
+  padding-left: 12px;
+}
+
+.hud-stat-label {
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+}
+
+.hud-stat-value {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.hud-stat-value.danger { color: var(--danger); }
+.hud-stat-value.success { color: var(--success); }
+
+/* ─── MAIN ─── */
+#main {
+  padding-top: 80px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ─── SETUP SCREEN ─── */
+#setup-screen {
+  width: 100%; max-width: 680px;
+  padding: 40px 24px;
+  animation: fadeIn 0.6s ease;
+}
+
+.setup-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.setup-header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  letter-spacing: 6px;
+  background: var(--gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+
+.setup-header p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+
+.setup-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.setup-section-title {
+  font-size: 0.65rem;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 16px;
+}
+
+.form-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-bottom: 12px;
+}
+
+.form-group {
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+input[type="number"], select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+
+input[type="number"]:focus, select:focus {
+  border-color: var(--accent);
+}
+
+select option { background: var(--surface); }
+
+.radio-group {
+  display: flex; gap: 8px;
+}
+
+.radio-btn {
+  flex: 1; padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+.radio-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(240,192,64,0.08);
+}
+
+/* ─── BTN ─── */
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  background: var(--gold);
+  border: none;
+  border-radius: 10px;
+  color: #0a0a0f;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  margin-top: 8px;
+}
+
+.btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+/* ─── GAME SCREEN ─── */
+#game-screen {
+  display: none;
+  width: 100%; max-width: 720px;
+  padding: 20px 24px 120px;
+  animation: fadeIn 0.4s ease;
+}
+
+/* ─── TIMELINE BAR ─── */
+.timeline-bar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 12px;
+}
+
+.timeline-label {
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  flex-shrink: 0;
+}
+
+.timeline-track {
+  flex: 1; height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: visible;
+  position: relative;
+}
+
+.timeline-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold);
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+
+.timeline-age {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+  color: var(--accent);
+  flex-shrink: 0;
+  min-width: 60px;
+  text-align: right;
+}
+
+/* ─── ASSET CHART ─── */
+.asset-chart-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+
+.chart-title {
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 12px;
+}
+
+#asset-canvas {
+  width: 100%; height: 80px;
+  display: block;
+}
+
+/* ─── QUESTION CARD ─── */
+.question-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+  animation: slideUp 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+
+.question-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--gold);
+}
+
+.card-phase {
+  font-size: 0.58rem;
+  letter-spacing: 3px;
+  color: var(--accent);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.card-period {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  letter-spacing: 3px;
+  color: var(--text);
+  margin-bottom: 16px;
+  line-height: 1;
+}
+
+.card-report {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+
+.report-row {
+  display: flex; justify-content: space-between;
+  align-items: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.8rem;
+  padding: 3px 0;
+}
+
+.report-label { color: var(--muted); }
+.report-value { color: var(--text); }
+.report-value.pos { color: var(--success); }
+.report-value.neg { color: var(--danger); }
+
+.report-divider {
+  border: none; border-top: 1px solid var(--border);
+  margin: 8px 0;
+}
+
+.card-question {
+  font-size: 1rem;
+  line-height: 1.7;
+  margin-bottom: 20px;
+  color: var(--text);
+}
+
+/* ─── EVENT BADGE ─── */
+.event-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+.event-badge.forced { background: rgba(240,64,96,0.15); color: var(--danger); border: 1px solid rgba(240,64,96,0.3); }
+.event-badge.random { background: rgba(64,192,240,0.1); color: var(--accent2); border: 1px solid rgba(64,192,240,0.2); }
+.event-badge.choice { background: rgba(240,192,64,0.1); color: var(--accent); border: 1px solid rgba(240,192,64,0.2); }
+
+/* ─── CHOICES ─── */
+.choices {
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.choice-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  position: relative;
+}
+
+.choice-btn:hover {
+  border-color: var(--accent);
+  background: rgba(240,192,64,0.06);
+  transform: translateX(4px);
+}
+
+.choice-btn .choice-effect {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.choice-btn .choice-effect.pos { color: var(--success); }
+.choice-btn .choice-effect.neg { color: var(--danger); }
+
+/* ─── LOG ─── */
+.log-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.log-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+}
+
+.log-body {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.log-body::-webkit-scrollbar { width: 4px; }
+.log-body::-webkit-scrollbar-track { background: transparent; }
+.log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.log-item {
+  padding: 6px 16px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--muted);
+  display: flex; gap: 10px;
+  border-bottom: 1px solid rgba(42,42,58,0.4);
+}
+
+.log-item:last-child { border-bottom: none; }
+.log-age { color: var(--accent); flex-shrink: 0; min-width: 32px; }
+.log-item.event { color: var(--accent2); }
+.log-item.warn { color: var(--danger); }
+.log-item.good { color: var(--success); }
+
+/* ─── END SCREEN ─── */
+#end-screen {
+  display: none;
+  width: 100%; max-width: 680px;
+  padding: 40px 24px 60px;
+  animation: fadeIn 0.6s ease;
+}
+
+.end-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.end-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  letter-spacing: 6px;
+  line-height: 1;
+}
+
+.end-title.gameover { color: var(--danger); }
+.end-title.win { background: var(--gold); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.end-subtitle {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.rank-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.rank-label {
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.rank-value {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 4rem;
+  letter-spacing: 4px;
+  background: var(--gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.rank-desc {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.stats-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.stat-card-label {
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.stat-card-value {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.shake { animation: shake 0.4s ease; }
+
+/* ─── EXPENSE PANEL ─── */
+.expense-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.expense-panel-header {
+  padding: 12px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+.expense-panel-header.open { border-bottom-color: var(--border); }
+
+.expense-panel-title {
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--accent2);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+}
+
+.expense-panel-total {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.expense-panel-arrow {
+  color: var(--muted);
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+}
+
+.expense-panel-arrow.open { transform: rotate(180deg); }
+
+.expense-panel-body {
+  display: none;
+  padding: 16px;
+}
+
+.expense-panel-body.open { display: block; }
+
+.expense-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.expense-item {
+  display: flex; flex-direction: column; gap: 4px;
+}
+
+.expense-item label {
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+
+.expense-item input {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+}
+
+.expense-item.auto-updated input {
+  border-color: rgba(64,192,240,0.4);
+  color: var(--accent2);
+}
+
+.expense-item.auto-updated label::after {
+  content: ' ★自動';
+  color: var(--accent2);
+  font-size: 0.58rem;
+}
+
+.expense-note {
+  margin-top: 10px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  line-height: 1.6;
+}
+
+.expense-flash {
+  animation: flashBorder 1.2s ease;
+}
+
+@keyframes flashBorder {
+  0%,100% { border-color: var(--border); }
+  30%,70% { border-color: var(--accent2); box-shadow: 0 0 12px rgba(64,192,240,0.3); }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 480px) {
+  .form-row { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .hud-stats { gap: 12px; }
+  .expense-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-title">LIFE CF</div>
+  <div class="hud-stats">
+    <div class="hud-stat">
+      <span class="hud-stat-label">年齢</span>
+      <span class="hud-stat-value" id="hud-age">—</span>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-stat-label">総資産</span>
+      <span class="hud-stat-value" id="hud-asset">—</span>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-stat-label">年収</span>
+      <span class="hud-stat-value" id="hud-income">—</span>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-stat-label">家族</span>
+      <span class="hud-stat-value" id="hud-family">—</span>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-stat-label">住居</span>
+      <span class="hud-stat-value" id="hud-house">—</span>
+    </div>
+    <div class="hud-stat">
+      <span class="hud-stat-label">満足度</span>
+      <span class="hud-stat-value" id="hud-satisfaction">—</span>
+    </div>
+  </div>
+</div>
+
+<div id="main">
+
+<!-- SETUP -->
+<div id="setup-screen">
+  <div class="setup-header">
+    <h1>LIFE<br>CASHFLOW</h1>
+    <p>80歳までの人生を、5年単位で選択する</p>
+  </div>
+
+  <div class="setup-section">
+    <div class="setup-section-title">基本情報</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>現在の年齢</label>
+        <input type="number" id="s-age" min="15" max="75" value="25" placeholder="25">
+      </div>
+      <div class="form-group">
+        <label>性別</label>
+        <div class="radio-group">
+          <div class="radio-btn active" data-gender="male" onclick="selectRadio('gender',this,'male')">男性</div>
+          <div class="radio-btn" data-gender="female" onclick="selectRadio('gender',this,'female')">女性</div>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>現在の貯蓄（万円）</label>
+        <input type="number" id="s-savings" min="0" value="100" placeholder="100">
+      </div>
+      <div class="form-group">
+        <label>年収（万円）</label>
+        <input type="number" id="s-income" min="100" value="400" placeholder="400">
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <div class="setup-section-title">職業・業界</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>規模</label>
+        <select id="s-scale">
+          <option value="large">大手企業</option>
+          <option value="mid" selected>中小企業</option>
+          <option value="local">地方企業</option>
+          <option value="freelance">フリーランス</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>業界</label>
+        <select id="s-industry">
+          <option value="it">IT・テック</option>
+          <option value="creative">クリエイター</option>
+          <option value="consult">コンサル・金融</option>
+          <option value="other" selected>その他</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <div class="setup-section-title">月々の支出内訳（万円/月）</div>
+    <p style="font-size:0.72rem;color:var(--muted);margin-bottom:14px;line-height:1.6;">現在の月々支出を入力してください。子育て・住宅購入などのイベント時は自動更新されます。</p>
+    <div class="form-row">
+      <div class="form-group"><label>食費・日用品</label><input type="number" id="e-food" min="0" value="6"></div>
+      <div class="form-group"><label>家賃・住居費</label><input type="number" id="e-rent" min="0" value="8"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>水道光熱費</label><input type="number" id="e-util" min="0" value="2"></div>
+      <div class="form-group"><label>通信費</label><input type="number" id="e-comm" min="0" value="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>交際・娯楽費</label><input type="number" id="e-ent" min="0" value="3"></div>
+      <div class="form-group"><label>交通費</label><input type="number" id="e-trans" min="0" value="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>保険・年金等</label><input type="number" id="e-ins" min="0" value="2"></div>
+      <div class="form-group"><label>その他</label><input type="number" id="e-other" min="0" value="1"></div>
+    </div>
+    <div style="background:var(--surface);border-radius:8px;padding:10px 14px;margin-top:8px;font-family:'DM Mono',monospace;font-size:0.8rem;display:flex;justify-content:space-between;">
+      <span style="color:var(--muted);">月合計</span>
+      <span id="setup-expense-total" style="color:var(--accent);">24万円</span>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startGame()">人生をはじめる →</button>
+</div>
+
+<!-- GAME -->
+<div id="game-screen">
+  <div class="timeline-bar">
+    <span class="timeline-label">15</span>
+    <div class="timeline-track">
+      <div class="timeline-fill" id="timeline-fill" style="width:0%"></div>
+    </div>
+    <span class="timeline-label">80</span>
+    <div class="timeline-age" id="tl-age">25</div>
+  </div>
+
+  <div class="asset-chart-wrap">
+    <div class="chart-title">ASSET HISTORY</div>
+    <canvas id="asset-canvas"></canvas>
+  </div>
+
+  <div class="expense-panel" id="expense-panel">
+    <div class="expense-panel-header" onclick="toggleExpensePanel()">
+      <span class="expense-panel-title">月々の支出内訳</span>
+      <span class="expense-panel-total" id="expense-panel-total">月 — 万円 ／ 年 — 万円</span>
+      <span class="expense-panel-arrow" id="expense-arrow">▼</span>
+    </div>
+    <div class="expense-panel-body" id="expense-body">
+      <div class="expense-grid">
+        <div class="expense-item" id="ei-food"><label>食費・日用品</label><input type="number" id="g-food" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-rent"><label>家賃・住居費</label><input type="number" id="g-rent" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-util"><label>水道光熱費</label><input type="number" id="g-util" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-comm"><label>通信費</label><input type="number" id="g-comm" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-ent"><label>交際・娯楽費</label><input type="number" id="g-ent" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-trans"><label>交通費</label><input type="number" id="g-trans" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-ins"><label>保険・年金等</label><input type="number" id="g-ins" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-child"><label>子育て費</label><input type="number" id="g-child" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-edu"><label>教育費</label><input type="number" id="g-edu" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-loan"><label>ローン返済</label><input type="number" id="g-loan" min="0" oninput="onExpenseChange()"></div>
+        <div class="expense-item" id="ei-other"><label>その他</label><input type="number" id="g-other" min="0" oninput="onExpenseChange()"></div>
+      </div>
+      <div class="expense-note" id="expense-note"></div>
+    </div>
+  </div>
+
+  <div id="question-area"></div>
+
+  <div class="log-wrap">
+    <div class="log-header">履歴ログ</div>
+    <div class="log-body" id="log-body"></div>
+  </div>
+</div>
+
+<!-- END -->
+<div id="end-screen">
+  <div class="end-header">
+    <div class="end-title" id="end-title">GAME OVER</div>
+    <div class="end-subtitle" id="end-subtitle"></div>
+  </div>
+  <div class="rank-card">
+    <div class="rank-label">人生ランク</div>
+    <div class="rank-value" id="end-rank">—</div>
+    <div class="rank-desc" id="end-rank-desc"></div>
+  </div>
+  <div class="stats-grid" id="end-stats"></div>
+  <button class="btn-primary" onclick="location.reload()">もう一度プレイ</button>
+</div>
+
+</div>
+
+<script>
+/* ============================================================
+   STATE
+============================================================ */
+let G = {
+  age: 25, gender: 'male', asset: 0, income: 0,
+  scale: 'mid', industry: 'it',
+  married: false, spouse_income: 0,
+  children: [], // [{born_age, school:'pub'|'pri'}]
+  house: 'rent', loan: 0, loan_remain: 0,
+  investing: false,
+  location: 'city', // city | rural
+  retired: false,
+  satisfaction: 50,
+  pension: 0,
+  health: 100,
+  assetHistory: [],
+  log: [],
+  // Monthly expenses (万円/月)
+  expenses: {
+    food: 6, rent: 8, util: 2, comm: 1,
+    ent: 3, trans: 1, ins: 2,
+    child: 0, edu: 0, loan: 0, other: 1
+  }
+};
+
+/* ============================================================
+   RADIO
+============================================================ */
+let radios = {};
+function selectRadio(name, el, val) {
+  document.querySelectorAll(`[data-${name}]`).forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  radios[name] = val;
+}
+radios['gender'] = 'male';
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function fmt(n) {
+  if (Math.abs(n) >= 10000) return (n/10000).toFixed(1) + '億';
+  return Math.round(n).toLocaleString() + '万';
+}
+function fmtSign(n) { return (n>=0?'+':'')+fmt(n); }
+function rand(a,b) { return Math.floor(Math.random()*(b-a+1))+a; }
+function prob(p) { return Math.random() < p; }
+
+function addLog(text, type='') {
+  G.log.push({age: G.age, text, type});
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('log-body');
+  el.innerHTML = G.log.slice().reverse().map(l =>
+    `<div class="log-item ${l.type}">
+      <span class="log-age">${l.age}歳</span>
+      <span>${l.text}</span>
+    </div>`
+  ).join('');
+}
+
+function updateHUD() {
+  document.getElementById('hud-age').textContent = G.age + '歳';
+  const assetEl = document.getElementById('hud-asset');
+  assetEl.textContent = fmt(G.asset) + '円';
+  assetEl.className = 'hud-stat-value' + (G.asset < 0 ? ' danger' : G.asset > 3000 ? ' success' : '');
+  document.getElementById('hud-income').textContent = G.retired ? '年金' : fmt(G.income) + '円/年';
+  const fam = G.married ? `既婚・子${G.children.length}` : '独身';
+  document.getElementById('hud-family').textContent = fam;
+  document.getElementById('hud-house').textContent = G.house==='own' ? '持家' : G.house==='rural' ? '地方移住' : '賃貸';
+  document.getElementById('hud-satisfaction').textContent = G.satisfaction + 'pt';
+  document.getElementById('tl-age').textContent = G.age + '歳';
+  const pct = Math.min(100, Math.max(0, (G.age-15)/(80-15)*100));
+  document.getElementById('timeline-fill').style.width = pct + '%';
+}
+
+/* ============================================================
+   LIVING COST — from expense panel inputs
+============================================================ */
+function getMonthlyExpenseTotal() {
+  const e = G.expenses;
+  return (e.food||0)+(e.rent||0)+(e.util||0)+(e.comm||0)+
+         (e.ent||0)+(e.trans||0)+(e.ins||0)+
+         (e.child||0)+(e.edu||0)+(e.loan||0)+(e.other||0);
+}
+
+function getLivingCost() {
+  // Annual cost from expense panel (万円/年)
+  return getMonthlyExpenseTotal() * 12;
+}
+
+// Sync G.expenses from game-screen inputs
+function syncExpensesFromPanel() {
+  const ids = ['food','rent','util','comm','ent','trans','ins','child','edu','loan','other'];
+  ids.forEach(k => {
+    const el = document.getElementById('g-'+k);
+    if (el) G.expenses[k] = parseFloat(el.value)||0;
+  });
+}
+
+// Write G.expenses into game-screen inputs
+function syncPanelFromExpenses(changedKeys=[]) {
+  const ids = ['food','rent','util','comm','ent','trans','ins','child','edu','loan','other'];
+  ids.forEach(k => {
+    const el = document.getElementById('g-'+k);
+    const row = document.getElementById('ei-'+k);
+    if (el) el.value = G.expenses[k] || 0;
+    if (row) {
+      if (changedKeys.includes(k)) {
+        row.classList.add('auto-updated');
+        row.classList.add('expense-flash');
+        setTimeout(()=>row.classList.remove('expense-flash'), 1400);
+      } else {
+        row.classList.remove('auto-updated');
+      }
+    }
+  });
+  updateExpensePanelTotal();
+}
+
+function updateExpensePanelTotal() {
+  const monthly = getMonthlyExpenseTotal();
+  const annual = monthly * 12;
+  const el = document.getElementById('expense-panel-total');
+  if (el) el.textContent = '月 ' + monthly + '万円 ／ 年 ' + annual + '万円';
+}
+
+function onExpenseChange() {
+  syncExpensesFromPanel();
+  updateExpensePanelTotal();
+}
+
+function toggleExpensePanel() {
+  const body = document.getElementById('expense-body');
+  const header = document.querySelector('.expense-panel-header');
+  const arrow = document.getElementById('expense-arrow');
+  const open = body.classList.toggle('open');
+  header.classList.toggle('open', open);
+  arrow.classList.toggle('open', open);
+}
+
+// Auto-update expense items on events; changedKeys = keys that changed
+function autoUpdateExpenses(changedKeys, noteText='') {
+  syncPanelFromExpenses(changedKeys);
+  // Flash the panel open
+  const body = document.getElementById('expense-body');
+  const header = document.querySelector('.expense-panel-header');
+  const arrow = document.getElementById('expense-arrow');
+  if (!body.classList.contains('open')) {
+    body.classList.add('open');
+    header.classList.add('open');
+    arrow.classList.add('open');
+  }
+  const panel = document.getElementById('expense-panel');
+  if (panel) { panel.classList.add('expense-flash'); setTimeout(()=>panel.classList.remove('expense-flash'),1400); }
+  if (noteText) {
+    const note = document.getElementById('expense-note');
+    if (note) note.innerHTML = '★ ' + noteText;
+  }
+}
+
+/* ============================================================
+   CHILD EDUCATION EVENTS
+============================================================ */
+function checkChildEvents(events) {
+  G.children.forEach((c, idx) => {
+    const cAge = G.age - c.born_age;
+    if (cAge === 15) {
+      const cost = c.school === 'pri' ? 300 : 150;
+      G.asset -= cost;
+      // Increase edu monthly expense
+      const addEdu = c.school === 'pri' ? 4 : 2;
+      G.expenses.edu = (G.expenses.edu||0) + addEdu;
+      // Child care cost decreases as they grow
+      G.expenses.child = Math.max(0, (G.expenses.child||0) - 1);
+      autoUpdateExpenses(['edu','child'],
+        '子供' + (idx+1) + 'が高校入学。「教育費」+' + addEdu + '万円/月、「子育て費」-1万円/月 自動更新');
+      events.push({type:'forced', text:'子供' + (idx+1) + 'が高校入学（' + (c.school==='pri'?'私立':'公立') + '）。学費 -' + cost + '万円'});
+    }
+    if (cAge === 18) {
+      const cost = c.school === 'pri' ? 600 : 250;
+      G.asset -= cost;
+      const addEdu = c.school === 'pri' ? 6 : 3;
+      G.expenses.edu = (G.expenses.edu||0) + addEdu;
+      autoUpdateExpenses(['edu'],
+        '子供' + (idx+1) + 'が大学入学。「教育費」+' + addEdu + '万円/月 自動更新');
+      events.push({type:'forced', text:'子供' + (idx+1) + 'が大学入学（' + (c.school==='pri'?'私立':'公立') + '）。学費 -' + cost + '万円'});
+    }
+    if (cAge === 22) {
+      // Child finishes university — remove child/edu costs for this child
+      const reduceEdu = c.school === 'pri' ? 6 : 3;
+      G.expenses.edu = Math.max(0, (G.expenses.edu||0) - reduceEdu);
+      autoUpdateExpenses(['edu'],
+        '子供' + (idx+1) + 'が独立。「教育費」-' + reduceEdu + '万円/月 自動更新');
+      events.push({type:'good', text:'子供' + (idx+1) + 'が大学卒業・独立！ 教育費負担終了'});
+    }
+  });
+}
+
+/* ============================================================
+   RANDOM EVENTS
+============================================================ */
+function randomEvent(events) {
+  const r = Math.random();
+  if (r < 0.06) {
+    const bonus = rand(50, 300);
+    G.asset += bonus;
+    events.push({type:'good', text:`臨時ボーナス・副収入！ +${bonus}万円`});
+  } else if (r < 0.13) {
+    const cost = rand(30, 200);
+    G.asset -= cost;
+    events.push({type:'warn', text:`突発的な医療費・修繕費。 -${cost}万円`});
+  } else if (r < 0.16) {
+    const raise = rand(20, 80);
+    G.income += raise;
+    events.push({type:'good', text:`昇給・昇進！ 年収 +${raise}万円`});
+  }
+}
+
+/* ============================================================
+   INVESTMENT COMPOUND
+============================================================ */
+function applyInvestment() {
+  if (G.investing && G.asset > 0) {
+    const gain = Math.round(G.asset * (Math.pow(1.03, 5) - 1));
+    G.asset += gain;
+    return gain;
+  }
+  return 0;
+}
+
+/* ============================================================
+   START GAME
+============================================================ */
+function startGame() {
+  const age = parseInt(document.getElementById('s-age').value)||25;
+  if (age < 15 || age > 75) { alert('年齢は15〜75歳で入力してください'); return; }
+  const savings = parseInt(document.getElementById('s-savings').value)||0;
+  const income = parseInt(document.getElementById('s-income').value)||300;
+
+  G.age = age;
+  G.gender = radios['gender'] || 'male';
+  G.asset = savings;
+  G.income = income;
+  G.scale = document.getElementById('s-scale').value;
+  G.industry = document.getElementById('s-industry').value;
+  G.pension = calcPension(income);
+  G.assetHistory = [{age, asset: savings}];
+
+  // Read expenses from setup form
+  G.expenses = {
+    food:  parseFloat(document.getElementById('e-food').value)||0,
+    rent:  parseFloat(document.getElementById('e-rent').value)||0,
+    util:  parseFloat(document.getElementById('e-util').value)||0,
+    comm:  parseFloat(document.getElementById('e-comm').value)||0,
+    ent:   parseFloat(document.getElementById('e-ent').value)||0,
+    trans: parseFloat(document.getElementById('e-trans').value)||0,
+    ins:   parseFloat(document.getElementById('e-ins').value)||0,
+    child: 0, edu: 0, loan: 0,
+    other: parseFloat(document.getElementById('e-other').value)||0
+  };
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+
+  // Initialize expense panel in game screen
+  syncPanelFromExpenses();
+
+  updateHUD();
+  renderAssetChart();
+  addLog('人生スタート。年収' + fmt(income) + '円、貯蓄' + fmt(savings) + '円（月支出' + getMonthlyExpenseTotal() + '万円）', 'good');
+  showNextPhase();
+}
+
+// Live preview of expense total on setup screen
+['e-food','e-rent','e-util','e-comm','e-ent','e-trans','e-ins','e-other'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => {
+    const keys = ['e-food','e-rent','e-util','e-comm','e-ent','e-trans','e-ins','e-other'];
+    const total = keys.reduce((s,k)=>s+(parseFloat(document.getElementById(k).value)||0),0);
+    const t = document.getElementById('setup-expense-total');
+    if (t) t.textContent = total + '万円';
+  });
+});
+
+function calcPension(income) {
+  // 簡易計算：平均年収の50%、最低100万
+  return Math.max(100, Math.round(income * 0.4));
+}
+
+/* ============================================================
+   PHASE ENGINE
+============================================================ */
+function showNextPhase() {
+  if (G.age >= 80) { endGame(); return; }
+  if (G.asset < -500) { endGame(true); return; }
+
+  const next = G.age + 5;
+  const isRetired = G.age >= 65;
+
+  // Apply 5-year cashflow
+  const income5 = G.retired ? G.pension : G.income; // annual
+  const living5 = getLivingCost() * 5; // annual * 5
+  const events = [];
+  checkChildEvents(events);
+  const investGain = applyInvestment();
+  randomEvent(events);
+
+  const cf = (income5 * 5 - living5);
+  G.asset += cf;
+
+  // Health risk after 70
+  if (G.age >= 70 && prob(0.25)) {
+    const cost = rand(100, 400);
+    G.asset -= cost;
+    events.push({type:'warn', text:`健康リスク発生。医療・介護費 -${cost}万円`});
+  }
+
+  G.assetHistory.push({age: G.age, asset: G.asset});
+  renderAssetChart();
+  updateHUD();
+
+  if (G.asset < -500) { endGame(true); return; }
+
+  // Log events
+  events.forEach(e => addLog(e.text, e.type));
+
+  // Render question
+  renderPhaseCard(income5, living5, cf, investGain, events, isRetired);
+}
+
+/* ============================================================
+   RENDER PHASE CARD
+============================================================ */
+function renderPhaseCard(income5, living5, cf, investGain, forcedEvents, isRetired) {
+  const area = document.getElementById('question-area');
+  const choices = getChoices(isRetired);
+
+  const reportRows = [
+    {label: isRetired ? '年金収入×5年' : '収入×5年', val: income5*5, pos:true},
+    {label: '生活費×5年（月' + getMonthlyExpenseTotal() + '万）', val: -(living5), pos:false},
+  ];
+  if (G.loan_remain > 0) {
+    const pay = Math.round((G.loan/25)*5);
+    reportRows.push({label: 'ローン返済', val: -pay, pos:false});
+  }
+  if (investGain > 0) reportRows.push({label: '運用益', val: investGain, pos:true});
+
+  const forcedBadges = forcedEvents.map(e =>
+    `<div class="event-badge ${e.type==='warn'?'forced':'random'}">${e.text}</div>`
+  ).join('');
+
+  area.innerHTML = `
+  <div class="question-card">
+    <div class="card-phase">${isRetired ? '老後フェーズ' : '現役フェーズ'}</div>
+    <div class="card-period">${G.age}歳 → ${G.age+5}歳</div>
+    ${forcedBadges}
+    <div class="card-report">
+      ${reportRows.map(r => `
+        <div class="report-row">
+          <span class="report-label">${r.label}</span>
+          <span class="report-value ${r.pos?'pos':'neg'}">${fmtSign(r.val)}円</span>
+        </div>
+      `).join('')}
+      <hr class="report-divider">
+      <div class="report-row">
+        <span class="report-label">5年収支</span>
+        <span class="report-value ${cf>=0?'pos':'neg'}">${fmtSign(cf)}円</span>
+      </div>
+      <div class="report-row">
+        <span class="report-label">現在の総資産</span>
+        <span class="report-value ${G.asset>=0?'pos':'neg'}">${fmt(G.asset)}円</span>
+      </div>
+    </div>
+    <div class="card-question">次の5年をどう過ごしますか？</div>
+    <div class="choices">
+      ${choices.map((c, i) => `
+        <button class="choice-btn" onclick="selectChoice(${i})">
+          <div>${c.label}</div>
+          ${c.effect ? `<div class="choice-effect ${c.effectSign}">${c.effect}</div>` : ''}
+        </button>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   CHOICES
+============================================================ */
+function getChoices(isRetired) {
+  if (isRetired) return getRetiredChoices();
+  return getActiveChoices();
+}
+
+function getActiveChoices() {
+  const choices = [];
+
+  // Always: work steadily
+  choices.push({
+    label: '今の仕事を続ける',
+    effect: '現状維持',
+    effectSign: '',
+    action: () => { G.satisfaction += 2; }
+  });
+
+  // Marriage
+  if (!G.married && G.age < 50) {
+    choices.push({
+      label: '結婚する（共働き）',
+      effect: '生活費 +60万/年、配偶者収入 +250万/年',
+      effectSign: 'pos',
+      action: () => {
+        G.married = true;
+        G.income += 250;
+        G.satisfaction += 10;
+        // Auto-update: food, util, ent increase
+        G.expenses.food = (G.expenses.food||0) + 2;
+        G.expenses.util = (G.expenses.util||0) + 1;
+        G.expenses.ent  = (G.expenses.ent||0)  + 2;
+        autoUpdateExpenses(['food','util','ent'],
+          '結婚により「食費」+2、「光熱費」+1、「娯楽費」+2 万円/月 自動更新');
+        addLog('結婚しました！ 配偶者収入 +250万円', 'good');
+      }
+    });
+  }
+
+  // Child
+  if (G.married && G.children.length < 3 && G.age < 45) {
+    choices.push({
+      label: '子供を持つ（育休取得）',
+      effect: '生活費増・育休中収入 -30%・満足度UP',
+      effectSign: 'neg',
+      action: () => {
+        G.children.push({born_age: G.age + 1, school: prob(0.3)?'pri':'pub'});
+        G.income = Math.round(G.income * 0.85);
+        G.satisfaction += 15;
+        const sch = G.children[G.children.length-1].school;
+        // Auto-update child expense
+        const childAdd = sch === 'pri' ? 5 : 3;
+        G.expenses.child = (G.expenses.child||0) + childAdd;
+        autoUpdateExpenses(['child'],
+          '第' + G.children.length + '子誕生により「子育て費」を +' + childAdd + '万円/月 自動追加しました');
+        addLog('第' + G.children.length + '子誕生！ 教育方針：' + (sch==='pri'?'私立':'公立'), 'good');
+      }
+    });
+  }
+
+  // House purchase
+  if (G.house === 'rent' && G.age < 55 && G.asset >= 200) {
+    choices.push({
+      label: '住宅を購入する',
+      effect: 'ローン発生（25年）・家賃分消滅',
+      effectSign: 'neg',
+      action: () => {
+        const price = G.location==='rural' ? 2000 : 4000;
+        const down = Math.round(price * 0.2);
+        G.asset -= down;
+        G.loan = price - down;
+        G.loan_remain = 25;
+        G.house = 'own';
+        G.satisfaction += 8;
+        // Auto-update: zero out rent, add loan repayment
+        const annualLoan = Math.round(G.loan / 25);
+        const monthlyLoan = Math.round(annualLoan / 12);
+        G.expenses.rent = 0;
+        G.expenses.loan = monthlyLoan;
+        autoUpdateExpenses(['rent','loan'],
+          '住宅購入により「家賃」→ 0万円、「ローン返済」→ ' + monthlyLoan + '万円/月 に自動更新しました');
+        addLog('住宅購入。物件価格' + fmt(price) + '円、頭金' + fmt(down) + '円、ローン' + fmt(G.loan) + '円', 'event');
+      }
+    });
+  }
+
+  // Transfer / career change
+  if (G.age < 55) {
+    choices.push({
+      label: '転職・キャリアアップを図る',
+      effect: '年収 +50〜150万 or -30万（リスクあり）',
+      effectSign: prob(0.6)?'pos':'neg',
+      action: () => {
+        if (prob(0.65)) {
+          const raise = rand(50, 150);
+          G.income += raise;
+          G.satisfaction += 5;
+          addLog(`転職成功！ 年収 +${raise}万円`, 'good');
+        } else {
+          const drop = rand(20, 60);
+          G.income -= drop;
+          addLog(`転職後、条件が悪化。年収 -${drop}万円`, 'warn');
+        }
+      }
+    });
+  }
+
+  // NISA / invest
+  if (!G.investing && G.asset >= 100) {
+    choices.push({
+      label: '新NISAで資産運用を始める',
+      effect: '資産に年利3%複利を適用',
+      effectSign: 'pos',
+      action: () => {
+        G.investing = true;
+        G.satisfaction += 4;
+        addLog('新NISA開始。資産運用スタート（年利3%複利）', 'good');
+      }
+    });
+  }
+
+  // Rural migration
+  if (G.house !== 'rural' && G.house !== 'own') {
+    choices.push({
+      label: '地方移住する',
+      effect: '生活費 -60万/年、年収やや減少の可能性',
+      effectSign: 'pos',
+      action: () => {
+        G.location = 'rural';
+        G.house = 'rural';
+        if (prob(0.4)) { G.income = Math.round(G.income*0.85); addLog('地方移住で年収が減少', 'warn'); }
+        G.satisfaction += 6;
+        // Rent drops in rural area
+        const oldRent = G.expenses.rent||0;
+        G.expenses.rent = Math.max(3, Math.round(oldRent * 0.55));
+        G.expenses.food = Math.max(2, Math.round((G.expenses.food||0) * 0.85));
+        autoUpdateExpenses(['rent','food'],
+          '地方移住により「家賃」「食費」を削減しました');
+        addLog('地方移住完了！ 生活費削減', 'good');
+      }
+    });
+  }
+
+  // Side job
+  choices.push({
+    label: '副業・スキルアップに投資する',
+    effect: '満足度UP、将来の収入向上可能性',
+    effectSign: 'pos',
+    action: () => {
+      G.satisfaction += 8;
+      if (prob(0.45)) {
+        const bonus = rand(30, 120);
+        G.income += bonus;
+        addLog(`副業が軌道に乗った！ 年収 +${bonus}万円`, 'good');
+      } else {
+        addLog('副業・スキルアップに励む', '');
+      }
+    }
+  });
+
+  return choices.slice(0, 5);
+}
+
+function getRetiredChoices() {
+  const choices = [];
+
+  choices.push({
+    label: '再雇用・嘱託で働き続ける',
+    effect: '年収 +120万/年追加（5年間）',
+    effectSign: 'pos',
+    action: () => {
+      G.pension += 120;
+      G.satisfaction += 3;
+      addLog('再雇用で収入確保', 'good');
+    }
+  });
+
+  choices.push({
+    label: '生活レベルを下げてゆっくり暮らす',
+    effect: '生活費 -40万/年、満足度DOWN',
+    effectSign: 'neg',
+    action: () => {
+      G.satisfaction -= 5;
+      // Reduce ent, food, trans
+      G.expenses.ent   = Math.max(0, (G.expenses.ent||0)   - 1);
+      G.expenses.food  = Math.max(2, (G.expenses.food||0)  - 1);
+      G.expenses.trans = Math.max(0, (G.expenses.trans||0) - 1);
+      autoUpdateExpenses(['ent','food','trans'],
+        '生活レベル調整により「娯楽費」「食費」「交通費」を削減しました');
+      addLog('生活レベルを調整。支出を絞る', '');
+    }
+  });
+
+  if (!G.investing && G.asset > 500) {
+    choices.push({
+      label: '退職金を運用に回す',
+      effect: '資産に年利3%複利を適用',
+      effectSign: 'pos',
+      action: () => {
+        G.investing = true;
+        G.satisfaction += 4;
+        addLog('退職後の資産運用スタート', 'good');
+      }
+    });
+  }
+
+  choices.push({
+    label: '医療・介護の備えを整える',
+    effect: '一時費用 -100万、将来リスク軽減',
+    effectSign: 'neg',
+    action: () => {
+      G.asset -= 100;
+      G.health = Math.min(100, G.health + 20);
+      G.satisfaction += 6;
+      addLog('医療・介護保険に加入。安心を確保', 'good');
+    }
+  });
+
+  if (G.house === 'own') {
+    choices.push({
+      label: 'リフォーム・バリアフリー化',
+      effect: '一時費用 -150万、生活満足度UP',
+      effectSign: 'neg',
+      action: () => {
+        G.asset -= 150;
+        G.satisfaction += 8;
+        addLog('自宅をリフォーム。快適な老後へ', 'good');
+      }
+    });
+  }
+
+  choices.push({
+    label: '趣味・旅行を楽しむ',
+    effect: '支出 +30万/年、満足度大幅UP',
+    effectSign: 'neg',
+    action: () => {
+      G.asset -= 150;
+      G.satisfaction += 12;
+      addLog('趣味・旅行で充実した老後を送る', 'good');
+    }
+  });
+
+  return choices.slice(0, 5);
+}
+
+/* ============================================================
+   SELECT CHOICE
+============================================================ */
+function selectChoice(idx) {
+  const isRetired = G.age >= 65;
+  const choices = getChoices(isRetired);
+  const choice = choices[idx];
+  if (!choice) return;
+
+  addLog(`選択：${choice.label}`, 'event');
+  choice.action();
+
+  // Retirement trigger
+  if (G.age + 5 >= 65 && !G.retired) {
+    G.retired = true;
+    G.income = G.pension;
+    // Retirement bonus
+    const bonus = calcRetirementBonus();
+    G.asset += bonus;
+    addLog(`定年退職。退職金 +${fmt(bonus)}円。年金 ${fmt(G.pension)}円/年へ切替`, 'good');
+  }
+
+  // Loan countdown
+  if (G.loan_remain > 0) {
+    G.loan_remain -= 5;
+    if (G.loan_remain <= 0) {
+      G.loan_remain = 0;
+      G.expenses.loan = 0;
+      autoUpdateExpenses(['loan'], '住宅ローン完済！「ローン返済」を 0万円/月 に自動更新しました');
+      addLog('住宅ローン完済！', 'good');
+    }
+  }
+
+  G.age += 5;
+  G.satisfaction = Math.max(0, Math.min(100, G.satisfaction));
+  updateHUD();
+  showNextPhase();
+}
+
+function calcRetirementBonus() {
+  const base = {large:2000, mid:800, local:500, freelance:0};
+  return (base[G.scale] || 500) + rand(-100, 200);
+}
+
+/* ============================================================
+   ASSET CHART
+============================================================ */
+function renderAssetChart() {
+  const canvas = document.getElementById('asset-canvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth, H = 80;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const hist = G.assetHistory;
+  if (hist.length < 2) return;
+
+  const vals = hist.map(h => h.asset);
+  const minV = Math.min(0, ...vals);
+  const maxV = Math.max(1000, ...vals);
+  const range = maxV - minV || 1;
+
+  const pad = {l:4, r:4, t:8, b:4};
+  const w = W - pad.l - pad.r, h = H - pad.t - pad.b;
+  const xStep = w / (hist.length - 1);
+
+  // Zero line
+  const zeroY = pad.t + h - (0 - minV)/range * h;
+  ctx.strokeStyle = 'rgba(42,42,58,0.8)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, zeroY); ctx.lineTo(pad.l+w, zeroY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Fill
+  ctx.beginPath();
+  hist.forEach((h2, i) => {
+    const x = pad.l + i * xStep;
+    const y = pad.t + h - (h2.asset - minV)/range * h;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  const lastX = pad.l + (hist.length-1)*xStep;
+  ctx.lineTo(lastX, pad.t+h);
+  ctx.lineTo(pad.l, pad.t+h);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t+h);
+  grad.addColorStop(0, 'rgba(240,192,64,0.3)');
+  grad.addColorStop(1, 'rgba(240,192,64,0.02)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  hist.forEach((h2, i) => {
+    const x = pad.l + i * xStep;
+    const y = pad.t + h - (h2.asset - minV)/range * h;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = '#f0c040';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Last dot
+  const lx = pad.l + (hist.length-1)*xStep;
+  const ly = pad.t + h - (hist[hist.length-1].asset - minV)/range * h;
+  ctx.beginPath();
+  ctx.arc(lx, ly, 4, 0, Math.PI*2);
+  ctx.fillStyle = G.asset < 0 ? '#f04060' : '#f0c040';
+  ctx.fill();
+}
+
+/* ============================================================
+   END GAME
+============================================================ */
+function endGame(bankrupt=false) {
+  document.getElementById('game-screen').style.display = 'none';
+  const end = document.getElementById('end-screen');
+  end.style.display = 'block';
+
+  const title = document.getElementById('end-title');
+  const subtitle = document.getElementById('end-subtitle');
+  const rankEl = document.getElementById('end-rank');
+  const rankDesc = document.getElementById('end-rank-desc');
+  const statsEl = document.getElementById('end-stats');
+
+  if (bankrupt) {
+    title.textContent = 'GAME OVER';
+    title.className = 'end-title gameover';
+    subtitle.textContent = `${G.age}歳・老後破産`;
+    rankEl.textContent = 'BROKE';
+    rankDesc.textContent = '資産が底をついてしまいました。人生の選択を振り返り、貯蓄・投資・支出のバランスを見直してみましょう。';
+  } else {
+    title.textContent = '80歳 到達！';
+    title.className = 'end-title win';
+    subtitle.textContent = '人生ゲーム完走おめでとうございます';
+    const {rank, desc} = calcRank();
+    rankEl.textContent = rank;
+    rankDesc.textContent = desc;
+  }
+
+  statsEl.innerHTML = [
+    {label:'最終資産', val: fmt(G.asset)+'円'},
+    {label:'満足度スコア', val: G.satisfaction+'pt'},
+    {label:'家族', val: G.married ? `既婚・子${G.children.length}人` : '独身'},
+    {label:'住居', val: G.house==='own'?'持家':G.house==='rural'?'地方移住':'賃貸'},
+    {label:'資産運用', val: G.investing?'あり':'なし'},
+    {label:'最終年収/年金', val: fmt(G.retired?G.pension:G.income)+'円'},
+  ].map(s => `
+    <div class="stat-card">
+      <div class="stat-card-label">${s.label}</div>
+      <div class="stat-card-value">${s.val}</div>
+    </div>
+  `).join('');
+}
+
+function calcRank() {
+  const asset = G.asset;
+  const sat = G.satisfaction;
+  const score = asset/100 + sat;
+
+  if (asset >= 10000 && sat >= 70) return {rank:'S+', desc:'莫大な資産と高い満足度。まさに理想の人生設計を実現しました。'};
+  if (asset >= 5000 && sat >= 60) return {rank:'S', desc:'豊かな資産と充実した人生。賢明な選択の積み重ねが実を結びました。'};
+  if (asset >= 3000 && sat >= 50) return {rank:'A', desc:'安定した老後資産を確保。バランスの取れた人生設計です。'};
+  if (asset >= 1000 && sat >= 40) return {rank:'B', desc:'老後の備えはそこそこ。満足度と資産のバランスを見直す余地がありました。'};
+  if (asset >= 0) return {rank:'C', desc:'なんとか老後破産を免れましたが、資産は心もとない状況です。'};
+  return {rank:'D', desc:'資産はマイナスです。支出の見直しと早期の資産形成が鍵でした。'};
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+window.addEventListener('resize', () => { if (G.assetHistory.length > 1) renderAssetChart(); });
+</script>
+</body>
+</html>
